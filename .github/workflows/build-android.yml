@@ -1,0 +1,39 @@
+name: Build GD Live Editor (Android64)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract source archive
+        run: |
+          test -f GD-Live-Editor.tar.gz
+          mkdir source
+          tar -xzf GD-Live-Editor.tar.gz -C source
+          test -f source/GD-Live-Editor/mod.json
+
+      - name: Build Android64 Geode mod
+        id: geode
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: given
+          target: Android64
+          build-path: source/GD-Live-Editor
+
+      - name: Publish .geode
+        uses: actions/upload-artifact@v4
+        with:
+          name: GD-Live-Editor-Android64
+          path: source/GD-Live-Editor/**/*.geode
+          if-no-files-found: error
+          retention-days: 30
