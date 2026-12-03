@@ -9,31 +9,41 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  checks:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Extract source archive
+      - uses: actions/checkout@v4
+      - name: Check source archive and protocol
         run: |
-          test -f GD-Live-Editor.tar.gz
+          tar -tzf GD-Live-Editor.tar.gz >/dev/null
           mkdir source
           tar -xzf GD-Live-Editor.tar.gz -C source
-          test -f source/GD-Live-Editor/mod.json
+          cd source/GD-Live-Editor
+          g++ -std=c++20 -Wall -Wextra -Werror tests/protocol_tests.cpp -o /tmp/gdle-tests
+          /tmp/gdle-tests
+          g++ -std=c++20 -Wall -Wextra -Werror -c src/WebSocketClient.cpp -o /tmp/gdle-ws.o
+          node --check server/server.js
 
+  android64:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract project
+        run: |
+          mkdir source
+          tar -xzf GD-Live-Editor.tar.gz -C source
       - name: Build Android64 Geode mod
         id: geode
         uses: geode-sdk/build-geode-mod@main
         with:
           sdk: given
           target: Android64
-          build-path: source/GD-Live-Editor
-
-      - name: Publish .geode
+          path: source/GD-Live-Editor
+      - name: Publish installable package
         uses: actions/upload-artifact@v4
         with:
           name: GD-Live-Editor-Android64
-          path: source/GD-Live-Editor/**/*.geode
+          path: output/*.geode
           if-no-files-found: error
           retention-days: 30
